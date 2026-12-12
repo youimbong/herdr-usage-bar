@@ -310,7 +310,8 @@ def compact_pair(short, week):
 
 
 def fresh(stamp):
-    return 0 <= time.time() - stamp < TTL
+    # Filesystem timestamps can lead the Windows wall clock by a clock tick.
+    return -1 <= time.time() - stamp < TTL
 
 
 def read_cache(path):
@@ -711,7 +712,7 @@ def herdr(sync_hosts=False):
 def hook_args(command, action):
     """Recognise the complete argv produced by the current and legacy installers."""
     import shlex
-    from pathlib import PureWindowsPath
+    from pathlib import PurePosixPath, PureWindowsPath
 
     if not isinstance(command, str):
         return None
@@ -730,7 +731,7 @@ def hook_args(command, action):
     if parts[3:] != [action] and not (action == "herdr" and parts[3:] == ["herdr", "--sync"]):
         return None
     python, script = map(PureWindowsPath, (parts[0], parts[2]))
-    if not (Path(parts[2]).is_absolute() or script.is_absolute()) or script.name != "usage.py":
+    if not (PurePosixPath(parts[2]).is_absolute() or script.is_absolute()) or script.name != "usage.py":
         return None
     if not re.fullmatch(r"(?:pythonw?|pypy)(?:[0-9.]+)?(?:t)?(?:\.exe)?", python.name, re.I):
         return None

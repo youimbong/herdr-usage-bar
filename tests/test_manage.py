@@ -270,7 +270,7 @@ class Lifecycle(unittest.TestCase):
         code, out = self.run_manage("update", "--sync", "--yes")
         self.assertEqual(code, 0, out)
         [entry] = items(self.text())
-        self.assertTrue(entry["command"].endswith("herdr --sync"))
+        self.assertTrue(manage.parse_command(entry["command"])[2])
         self.assertNotEqual(self.text(), migrated)
         code, out = self.run_manage("uninstall", "--yes")
         self.assertEqual(self.text(), "[ui]\n")
