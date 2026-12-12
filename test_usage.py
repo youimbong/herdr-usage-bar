@@ -126,7 +126,7 @@ class Tests(unittest.TestCase):
                 d = {"rate_limits": {"five_hour": {"used_percentage": 0, "resets_at": self.until},
                                      "seven_day": {"used_percentage": 81, "resets_at": self.until}},
                      "session_id": "ignore-me"}
-                result = subprocess.run(shlex.split(cmd), env=dict(os.environ, LOCALAPPDATA=temp),
+                result = subprocess.run(shlex.split(cmd), env=dict(os.environ, LOCALAPPDATA=temp, XDG_DATA_HOME=temp),
                                         input=json.dumps(d), text=True, capture_output=True, check=True)
                 self.assertEqual(result.stdout.strip(), "5h 100% left  7d 19% left")
                 self.assertEqual(json.loads((Path(temp)/"UsageBar/claude.json").read_text()),

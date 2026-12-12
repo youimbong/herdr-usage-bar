@@ -1,9 +1,10 @@
-"""Install or remove the Windows Herdr tab entry without replacing other settings."""
+"""Install or remove the Herdr tab entry without replacing other settings."""
 import argparse
 import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import sys
 import time
@@ -15,11 +16,17 @@ import usage
 def entry(sync):
     python = Path(sys.executable).resolve()
     script = Path(__file__).resolve().with_name("usage.py")
-    if any(c in str(p) for p in (python, script) for c in "%!"):
-        raise ValueError("Choose paths without % or ! for Windows cmd.exe")
-    args = f'"{python}" -I "{script}" herdr' + (" --sync" if sync else "")
-    # Herdr passes a command string to cmd.exe /d /c on Windows.
-    command = json.dumps(f'"{args}"', ensure_ascii=False)
+    if usage.WINDOWS:
+        if any(c in str(p) for p in (python, script) for c in "%!"):
+            raise ValueError("Choose paths without % or ! for Windows cmd.exe")
+        args = f'"{python}" -I "{script}" herdr' + (" --sync" if sync else "")
+        # Herdr passes a command string to cmd.exe /d /c on Windows.
+        command = json.dumps(f'"{args}"', ensure_ascii=False)
+    else:
+        args = [str(python), "-I", str(script), "herdr"]
+        if sync:
+            args.append("--sync")
+        command = json.dumps(shlex.join(args), ensure_ascii=False)
     return (f'tab_bar_right = [{{ type = "command", command = {command}, '
             'interval_seconds = 30, timeout_seconds = 29 }]')
 
@@ -73,8 +80,9 @@ def main():
         print(entry(args.sync))
         return
     if args.action == "install" and args.sync and not usage.remote_hosts():
-        parser.error("Configure SSH aliases in %LOCALAPPDATA%\\UsageBar\\hosts.json first")
-    path = Path(os.environ.get("HERDR_CONFIG_PATH", Path(os.environ["APPDATA"]) / "herdr/config.toml"))
+        parser.error(f"Configure SSH aliases in {usage.DATA / 'hosts.json'} first")
+    base = Path(os.environ["APPDATA"]) if usage.WINDOWS else Path.home() / ".config"
+    path = Path(os.environ.get("HERDR_CONFIG_PATH") or base / "herdr/config.toml")
     if path.is_symlink():
         parser.error("Set HERDR_CONFIG_PATH to the target file")
     original = path.read_bytes() if path.exists() else b""

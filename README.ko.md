@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Windows의 Herdr 탭 표시줄에서 Codex, Claude Code, Antigravity의 남은 한도를 확인합니다. SSH를 통해 Linux와 WSL에도 같은 줄을 표시할 수 있습니다.
+Windows, macOS, Linux의 Herdr 탭 표시줄에서 Codex, Claude Code, Antigravity의 남은 한도를 확인합니다. SSH를 통해 다른 머신에도 같은 줄을 표시할 수 있습니다.
 
 ```text
 CX74% CL82/46% F38% AG96/85% AC100/90%
@@ -19,6 +19,19 @@ CX74% CL82/46% F38% AG96/85% AC100/90%
 | AC | Antigravity Claude 및 GPT 그룹 |
 
 `--`는 값이 없다는 뜻이고 별표는 갱신이 지연된 값입니다. 창이 좁으면 일부 항목이 잘릴 수 있습니다.
+
+## macOS와 Linux 설치
+
+Python 3.11 이상과 Herdr가 필요합니다. 사용할 CLI(`codex`, `claude`, `agy`)에 로그인하고 Herdr를 실행하는 환경의 PATH에 추가하세요. 저장소 폴더에서 실행합니다.
+
+```sh
+python3 -I usage.py herdr
+python3 manage.py install
+herdr config check
+herdr server reload-config
+```
+
+캐시와 선택 설정인 `hosts.json`은 `$XDG_DATA_HOME/UsageBar`(기본 `~/.local/share/UsageBar`)에 저장합니다. 기존 탭 설정이 있으면 `python3 manage.py show`로 항목을 확인해 병합하세요.
 
 ## Windows 설치
 
@@ -45,9 +58,9 @@ Claude Code 자체의 상태줄에도 표시하려면 `python usage.py enable`�
 
 ## SSH 동기화 선택 설정
 
-원격 서버에는 **Windows에서 로그인한 계정의 잔여량**이 표시됩니다. Linux 또는 WSL에서 Herdr, POSIX 셸, GNU `stat`이 필요합니다. 추가 입력 없이 접속되는 신뢰할 수 있는 SSH 별칭을 사용하세요.
+원격 서버에는 **송신 머신에서 로그인한 계정의 잔여량**이 표시됩니다. macOS, Linux 또는 WSL에서 Herdr, POSIX 셸, `stat`이 필요합니다. 추가 입력 없이 접속되는 신뢰할 수 있는 SSH 별칭을 사용하세요.
 
-1. Windows에서 [hosts.example.json](hosts.example.json)을 `%LOCALAPPDATA%\UsageBar\hosts.json`으로 복사한 뒤 예시를 실제 SSH 별칭으로 바꿉니다. 이 파일은 공개하지 마세요.
+1. 송신 머신에서 [hosts.example.json](hosts.example.json)을 운영체제별 UsageBar 폴더의 `hosts.json`으로 복사한 뒤 예시를 실제 SSH 별칭으로 바꿉니다. 이 파일은 공개하지 마세요.
 2. 원격 머신마다 [usage-bar.sh](usage-bar.sh)를 `~/.config/herdr/usage-bar.sh`에 놓습니다. `~/.config/herdr/config.toml`의 `[ui]` 아래에 다음 명령을 넣습니다. 기존 배열이 있으면 항목만 추가하세요.
 
 ```toml
@@ -56,7 +69,7 @@ tab_bar_right = [
 ]
 ```
 
-3. 각 서버에서 `herdr config check`와 `herdr server reload-config`를 실행합니다. Windows에서는 `python manage.py install --sync`로 설정한 뒤 Herdr 설정을 검사하고 다시 로드합니다. 수동 설정에는 `python manage.py show --sync`를 사용합니다.
+3. 각 서버에서 `herdr config check`와 `herdr server reload-config`를 실행합니다. 송신 머신에서는 `python manage.py install --sync`로 설정한 뒤 Herdr 설정을 검사하고 다시 로드합니다. 수동 설정에는 `python manage.py show --sync`를 사용합니다.
 
 Herdr가 30초마다 명령을 실행합니다. 값이 바뀌면 다음 실행 때, 그대로이면 5분마다 SSH로 전송합니다. 11분 이상 새 값이 도착하지 않으면 줄 끝에 별표가 붙습니다. 원격 서버에서 `sh ~/.config/herdr/usage-bar.sh`로 수신 결과를 확인할 수 있습니다.
 

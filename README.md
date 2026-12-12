@@ -2,7 +2,7 @@
 
 [한국어](README.ko.md)
 
-Show remaining Codex, Claude Code and Antigravity quotas in the Herdr tab bar on Windows. Optionally mirror the same line to Linux and WSL over SSH.
+Show remaining Codex, Claude Code and Antigravity quotas in the Herdr tab bar on Windows, macOS and Linux. Optionally mirror the same line to macOS, Linux and WSL over SSH.
 
 ```text
 CX74% CL82/46% F38% AG96/85% AC100/90%
@@ -19,6 +19,19 @@ One number shows the weekly balance. A pair shows **5-hour / weekly** balances. 
 | AC | Antigravity Claude / GPT group |
 
 `--` means unavailable. An asterisk marks a stale reading. Narrow Herdr windows can clip the line.
+
+## macOS and Linux setup
+
+Install Python 3.11+ and Herdr. Sign in to the CLIs you use (`codex`, `claude`, `agy`) and include them in the PATH available to Herdr. Run from the checkout.
+
+```sh
+python3 -I usage.py herdr
+python3 manage.py install
+herdr config check
+herdr server reload-config
+```
+
+Caches and the optional `hosts.json` live in `$XDG_DATA_HOME/UsageBar` (default `~/.local/share/UsageBar`). For an existing tab configuration, merge the entry from `python3 manage.py show`.
 
 ## Windows setup
 
@@ -45,9 +58,9 @@ Optionally run `python usage.py enable` and restart Claude Code to show balances
 
 ## Optional SSH mirroring
 
-The remote line reflects the **Windows account balances**, even if the remote machine uses other accounts. Each target needs Linux or WSL, Herdr, a POSIX shell and GNU `stat`. Use trusted SSH aliases that already work without prompts.
+The remote line reflects the **sending machine’s account balances**, even if the remote machine uses other accounts. Each target needs macOS, Linux or WSL, Herdr, a POSIX shell and `stat`. Use trusted SSH aliases that already work without prompts.
 
-1. On Windows, copy [hosts.example.json](hosts.example.json) to `%LOCALAPPDATA%\UsageBar\hosts.json`. Replace the examples with your SSH aliases. Keep that file private.
+1. On the sending machine, copy [hosts.example.json](hosts.example.json) to `hosts.json` in the platform’s UsageBar data directory. Replace the examples with your SSH aliases. Keep that file private.
 2. On each target, place [usage-bar.sh](usage-bar.sh) at `~/.config/herdr/usage-bar.sh`. Add the following command under `[ui]` in `~/.config/herdr/config.toml`. Merge with any existing array.
 
 ```toml
@@ -56,9 +69,9 @@ tab_bar_right = [
 ]
 ```
 
-3. Run `herdr config check` and `herdr server reload-config` on each target. On Windows, repeat the setup with `python manage.py install --sync` and reload Herdr. For manual configurations, use `python manage.py show --sync`.
+3. Run `herdr config check` and `herdr server reload-config` on each target. On the sending machine, repeat the setup with `python manage.py install --sync` and reload Herdr. For manual configurations, use `python manage.py show --sync`.
 
-Herdr runs the Windows command every 30 seconds. A changed line is sent on the next run and an unchanged line is sent every five minutes. A trailing star appears on the remote after 11 minutes without an update. Check `sh ~/.config/herdr/usage-bar.sh` on a target to verify delivery.
+Herdr runs the command every 30 seconds. A changed line is sent on the next run and an unchanged line is sent every five minutes. A trailing star appears on the remote after 11 minutes without an update. Check `sh ~/.config/herdr/usage-bar.sh` on a target to verify delivery.
 
 ## Data and removal
 

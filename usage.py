@@ -12,11 +12,16 @@ import tempfile
 import threading
 import time
 
-DATA = Path(os.environ["LOCALAPPDATA"]) / "UsageBar"
+WINDOWS = os.name == "nt"
+CREATE_FLAGS = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+if WINDOWS:
+    DATA = Path(os.environ["LOCALAPPDATA"]) / "UsageBar"
+else:
+    DATA = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "UsageBar"
 CACHE = DATA / "claude.json"
 CODEX_CACHE = DATA / "codex.json"
 AGY_CACHE = DATA / "agy.json"
-AGY_EXE = DATA.parent / "agy/bin/agy.exe"
+AGY_EXE = DATA.parent / "agy/bin/agy.exe" if WINDOWS else "agy"
 TTL = 300
 CONFIG = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude")) / "settings.json"
 
@@ -55,10 +60,10 @@ def normalize(snapshot):
 
 
 def codex():
-    exe = Path(os.environ["LOCALAPPDATA"]) / "Programs/OpenAI/Codex/bin/codex.exe"
+    exe = DATA.parent / "Programs/OpenAI/Codex/bin/codex.exe" if WINDOWS else "codex"
     with subprocess.Popen([exe, "app-server"], stdin=-1, stdout=-1, stderr=-3,
                           cwd=Path.home(), text=True, encoding="utf-8",
-                          creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+                          creationflags=CREATE_FLAGS) as proc:
         timer = threading.Timer(20, proc.kill)
         timer.start()
         try:
@@ -141,11 +146,11 @@ def refresh_claude():
     if marker.exists() and 0 <= time.time() - marker.stat().st_mtime < TTL:
         return
     marker.touch()
-    exe = Path.home() / ".local/bin/claude.exe"
+    exe = Path.home() / ".local/bin/claude.exe" if WINDOWS else "claude"
     subprocess.run([exe, "-p", "/usage", "--no-session-persistence"],
                    cwd=DATA, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                    stderr=subprocess.DEVNULL, timeout=15, check=True,
-                   creationflags=subprocess.CREATE_NO_WINDOW)
+                   creationflags=CREATE_FLAGS)
 
 
 def herdr_item(name, path):
@@ -247,7 +252,7 @@ def agy_item():
         proc = subprocess.run([AGY_EXE, "usage", "--json"], cwd=DATA,
                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                               stderr=subprocess.DEVNULL, timeout=15, check=True,
-                              creationflags=subprocess.CREATE_NO_WINDOW)
+                              creationflags=CREATE_FLAGS)
         limits = agy_limits(json.loads(proc.stdout))
         if limits:
             atomic_write(AGY_CACHE, json.dumps(limits))
@@ -271,7 +276,7 @@ def remote_hosts():
     return tuple(dict.fromkeys(hosts))
 
 
-SSH = Path(os.environ["SystemRoot"]) / "System32/OpenSSH/ssh.exe"
+SSH = Path(os.environ["SystemRoot"]) / "System32/OpenSSH/ssh.exe" if WINDOWS else "ssh"
 PUBLISH = """umask 077
 cd "$HOME/.config/herdr" || exit 1
 test -f usage-bar.sh || exit 1
@@ -293,7 +298,7 @@ def publish(host, line):
                         "-oForwardAgent=no", "-T", host, PUBLISH],
                        input=(line + "\n").encode(), cwd=DATA,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                       timeout=5, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                       timeout=5, check=True, creationflags=CREATE_FLAGS)
         atomic_write(sent, line)
     except (OSError, subprocess.SubprocessError):
         return
@@ -331,8 +336,11 @@ def status():
 
 def integration():
     import shlex
+    python = Path(sys.executable)
+    if WINDOWS:
+        python = python.with_name("python.exe")
     return {"type": "command", "command": shlex.join([
-        Path(sys.executable).with_name("python.exe").as_posix(),
+        python.as_posix(),
         "-I", Path(__file__).resolve().as_posix(), "status"])}
 
 
