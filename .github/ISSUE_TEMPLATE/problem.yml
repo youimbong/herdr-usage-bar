@@ -1,0 +1,46 @@
+name: Install or display problem
+description: The tab shows `!`, `--` or nothing, or install, update or uninstall failed.
+labels: ["triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please do not paste account e-mails, tokens, quota screenshots or host names.
+        `manage.py doctor --redact` masks your home folder, user name, machine name and SSH aliases. Review it before posting.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Windows, macOS, Linux, WSL]
+    validations:
+      required: true
+  - type: dropdown
+    id: services
+    attributes:
+      label: Affected services
+      multiple: true
+      options: [Codex (CX), Claude Code (CL / F), Antigravity (AG / AC), SSH mirroring, Installer]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: UsageBar (`python usage.py --version`), Herdr (`herdr --version`), Python, and the CLI versions.
+      placeholder: "UsageBar 1.0.0, Herdr 0.9.5, Python 3.12, codex-cli 0.177.3"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The command you ran, what the tab showed and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `manage.py doctor --redact`
+      render: text
+    validations:
+      required: true
